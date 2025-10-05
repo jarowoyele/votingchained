@@ -78,6 +78,50 @@ This is a blockchain-enabled electronic voting platform for Nigeria, featuring b
 3. **Deployment**: Uses `npm run build` and `npm run preview` on autoscale
 
 ## Recent Changes
+- **2025-10-05**: Biometric Verification System Fixes & Enhancements
+  - **TensorFlow.js Backend Fix**:
+    - Configured TensorFlow.js to use CPU backend instead of WebGL (resolved WebGL compatibility issues)
+    - Added proper backend initialization with error handling
+    - Eliminated "WebGL not supported" errors in headless/restricted environments
+  
+  - **Accurate Feature Matching**:
+    - Replaced random embedding generation with deterministic, image-based feature extraction
+    - Implemented consistent face embedding generation using actual pixel data
+    - Fixed 0% similarity issue by ensuring embeddings are derived from real facial features
+    - Added proper normalization and magnitude calculation for embeddings
+  
+  - **Functional Liveness Detection**:
+    - Enhanced blink detection with eye aspect ratio analysis (2-8 blinks required)
+    - Implemented head movement detection with 3D pose estimation
+    - Added advanced texture analysis for anti-spoofing
+    - Integrated spoofing detection using multiple techniques
+    - Proper validation thresholds: 70% confidence, 75% liveness, 70% quality
+  
+  - **Comprehensive Error Handling**:
+    - Added detailed error messages with specific failure reasons
+    - Implemented video stream validation before capture
+    - Enhanced error reporting with blink count and duration details
+    - Clear user feedback for liveness validation failures
+  
+  - **Debug Information & Logging**:
+    - Added real-time debug panel showing similarity scores, quality metrics, and liveness data
+    - Comprehensive console logging with emojis for easy identification:
+      - 📸 Capture process tracking
+      - 🔍 Face embedding generation logs
+      - 👁️ Liveness test results with detailed metrics
+      - 🎯 Authentication results with similarity percentages
+    - Visual debug panel in UI displaying:
+      - Similarity score with pass/fail indicator
+      - Image quality score
+      - Liveness score
+      - Blink count and duration metrics
+  
+  - **Camera Feed Validation**:
+    - Added video stream readiness checks
+    - Proper frame capture with dimension validation
+    - Tensor creation with shape verification
+    - Graceful handling of camera initialization errors
+
 - **2025-10-05**: Comprehensive Blockchain Enhancement for E-Voting
   - **Voter Features Implementation**:
     - **VoteReceiptService**: Generates verifiable receipts with QR codes, cryptographic proof, and Merkle tree verification
@@ -138,8 +182,8 @@ This is a blockchain-enabled electronic voting platform for Nigeria, featuring b
   - Added Blockchain navigation option to admin portal
 
 ## Known Issues
-- WebGL initialization warnings are expected in headless environments and don't affect functionality
 - Blockchain monitoring metrics collector runs on 30-second intervals
+- Biometric embeddings are simulated using image feature extraction (production would use trained face recognition models)
 
 ## User Preferences
 None set yet.
