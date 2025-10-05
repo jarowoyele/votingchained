@@ -27,6 +27,13 @@ export const BiometricVerification: React.FC<BiometricVerificationProps> = ({
   });
   const [error, setError] = useState('');
   const [instructions, setInstructions] = useState('Position your face in the center and click Start Capture');
+  const [debugInfo, setDebugInfo] = useState<{
+    similarity?: number;
+    qualityScore?: number;
+    livenessScore?: number;
+    blinkCount?: number;
+    blinkDuration?: number;
+  } | null>(null);
 
   useEffect(() => {
     startCamera();
@@ -85,10 +92,19 @@ export const BiometricVerification: React.FC<BiometricVerificationProps> = ({
       }
 
       // Update liveness test results based on actual analysis
+      const livenessData = biometricResult.biometricData?.livenessTests;
       setLivenessTests({
-        blinkDetected: biometricResult.livenessScore! >= 0.7,
-        headMovement: biometricResult.livenessScore! >= 0.7,
-        qualityCheck: biometricResult.qualityScore! >= 0.8
+        blinkDetected: livenessData?.blinkDetected || false,
+        headMovement: livenessData?.headMovement || false,
+        qualityCheck: biometricResult.qualityScore! >= 0.7
+      });
+
+      // Store debug information
+      setDebugInfo({
+        qualityScore: biometricResult.qualityScore,
+        livenessScore: biometricResult.livenessScore,
+        blinkCount: livenessData?.eyeBlinkCount,
+        blinkDuration: livenessData?.blinkDuration
       });
 
       // Step 2: Verify quality and liveness thresholds
@@ -111,8 +127,14 @@ export const BiometricVerification: React.FC<BiometricVerificationProps> = ({
           biometricResult.embedding!
         );
         
+        // Update debug info with similarity score
+        setDebugInfo(prev => ({
+          ...prev,
+          similarity: authResult.similarity
+        }));
+        
         if (!authResult.success) {
-          throw new Error(authResult.error || 'Authentication failed - face does not match registered data');
+          throw new Error(authResult.error || `Authentication failed - similarity ${(authResult.similarity! * 100).toFixed(1)}% (required 70%)`);
         }
       }
 
@@ -136,15 +158,10 @@ export const BiometricVerification: React.FC<BiometricVerificationProps> = ({
       }, 1500);
 
     } catch (error) {
-      console.error('Biometric capture error:', error);
+      console.error('❌ Biometric capture error:', error);
       setError(error instanceof Error ? error.message : 'Biometric capture failed. Please try again.');
       setCaptureStep('ready');
       setInstructions('Position your face in the center and click Start Capture');
-      setLivenessTests({
-        blinkDetected: false,
-        headMovement: false,
-        qualityCheck: false
-      });
     }
   };
 
@@ -157,6 +174,7 @@ export const BiometricVerification: React.FC<BiometricVerificationProps> = ({
     });
     setInstructions('Position your face in the center and click Start Capture');
     setError('');
+    setDebugInfo(null);
   };
 
   const getStepColor = (completed: boolean, active: boolean) => {
@@ -409,6 +427,62 @@ export const BiometricVerification: React.FC<BiometricVerificationProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Debug Information Panel */}
+        {debugInfo && (
+          <div className="mt-6 bg-white rounded-2xl shadow-xl border border-gray-200 p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">📊 Biometric Analysis Results</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {debugInfo.similarity !== undefined && (
+                <div className="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                  <p className="text-sm text-purple-600 font-medium mb-1">Similarity Score</p>
+                  <p className="text-2xl font-bold text-purple-700">
+                    {(debugInfo.similarity * 100).toFixed(1)}%
+                  </p>
+                  <p className="text-xs text-purple-600 mt-1">
+                    {debugInfo.similarity >= 0.70 ? '✅ Match' : '❌ No Match'} (≥70% required)
+                  </p>
+                </div>
+              )}
+              {debugInfo.qualityScore !== undefined && (
+                <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <p className="text-sm text-blue-600 font-medium mb-1">Image Quality</p>
+                  <p className="text-2xl font-bold text-blue-700">
+                    {(debugInfo.qualityScore * 100).toFixed(1)}%
+                  </p>
+                  <p className="text-xs text-blue-600 mt-1">
+                    {debugInfo.qualityScore >= 0.70 ? '✅ Good' : '❌ Poor'}
+                  </p>
+                </div>
+              )}
+              {debugInfo.livenessScore !== undefined && (
+                <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                  <p className="text-sm text-green-600 font-medium mb-1">Liveness Score</p>
+                  <p className="text-2xl font-bold text-green-700">
+                    {(debugInfo.livenessScore * 100).toFixed(1)}%
+                  </p>
+                  <p className="text-xs text-green-600 mt-1">
+                    {debugInfo.livenessScore >= 0.70 ? '✅ Live' : '❌ Failed'}
+                  </p>
+                </div>
+              )}
+              {debugInfo.blinkCount !== undefined && (
+                <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                  <p className="text-sm text-yellow-700 font-medium mb-1">Blink Count</p>
+                  <p className="text-2xl font-bold text-yellow-800">{debugInfo.blinkCount}</p>
+                  <p className="text-xs text-yellow-700 mt-1">Natural blinks detected</p>
+                </div>
+              )}
+              {debugInfo.blinkDuration !== undefined && (
+                <div className="p-4 bg-orange-50 rounded-lg border border-orange-200">
+                  <p className="text-sm text-orange-700 font-medium mb-1">Blink Duration</p>
+                  <p className="text-2xl font-bold text-orange-800">{debugInfo.blinkDuration}ms</p>
+                  <p className="text-xs text-orange-700 mt-1">Total blink time</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Security Notice */}
         <div className="mt-8 text-center text-xs text-gray-500">
