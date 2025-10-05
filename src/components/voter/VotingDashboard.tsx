@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Vote, BarChart3, Clock, CheckCircle, User, LogOut, Eye, Download } from 'lucide-react';
+import { Vote, BarChart3, Clock, CheckCircle, User, LogOut, Eye, Download, Receipt } from 'lucide-react';
 import { Election, Candidate } from '../../types';
 import { ElectionService } from '../../services/electionService';
 import { VoterDatabaseService } from '../../services/voterDatabaseService';
+import { VoteTracking } from './VoteTracking';
 
 interface VotingDashboardProps {
   onNavigate: (view: string) => void;
@@ -10,7 +11,7 @@ interface VotingDashboardProps {
 }
 
 export const VotingDashboard: React.FC<VotingDashboardProps> = ({ onNavigate, nin }) => {
-  const [activeTab, setActiveTab] = useState<'vote' | 'dashboard'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'vote' | 'dashboard' | 'tracking'>('dashboard');
   const [elections, setElections] = useState<Election[]>([]);
   const [selectedElection, setSelectedElection] = useState<Election | null>(null);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -116,7 +117,7 @@ export const VotingDashboard: React.FC<VotingDashboardProps> = ({ onNavigate, ni
     
     try {
       // Cast vote
-      const { vote, receiptCode } = await ElectionService.castVote({
+      const { receiptCode } = await ElectionService.castVote({
         electionId: selectedElection.id,
         candidateId: selectedCandidate,
         voterId: voter?.id || nin,
@@ -281,6 +282,17 @@ Powered by INEC
             >
               <Vote className="h-4 w-4" />
               <span>Vote</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('tracking')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center space-x-2 ${
+                activeTab === 'tracking'
+                  ? 'border-green-500 text-green-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <Receipt className="h-4 w-4" />
+              <span>Vote Tracking</span>
             </button>
           </nav>
         </div>
@@ -459,6 +471,10 @@ Powered by INEC
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === 'tracking' && (
+          <VoteTracking voterId={voter?.id || nin} />
         )}
 
         {activeTab === 'vote' && (
