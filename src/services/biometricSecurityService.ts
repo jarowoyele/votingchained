@@ -423,10 +423,16 @@ export class BiometricSecurityService {
   // Helper methods for advanced analysis
   private static async detectEdges(imageTensor: tf.Tensor): Promise<tf.Tensor> {
     // Simplified edge detection - in production use proper Sobel/Canny operators
-    const kernel = tf.tensor2d([[-1, -1, -1], [-1, 8, -1], [-1, -1, -1]]);
-    const edges = tf.conv2d((imageTensor as tf.Tensor3D).expandDims(0), kernel.expandDims(-1).expandDims(-1), 1, 'same');
-    kernel.dispose();
-    return edges.squeeze();
+    try {
+      const kernel = tf.tensor2d([[-1, -1, -1], [-1, 8, -1], [-1, -1, -1]]);
+      const tensor3d = imageTensor as tf.Tensor3D;
+      const edges = tf.conv2d(tensor3d.expandDims(0) as tf.Tensor4D, kernel.expandDims(-1).expandDims(-1) as tf.Tensor4D, 1, 'same');
+      kernel.dispose();
+      return edges.squeeze();
+    } catch (error) {
+      console.warn('Edge detection failed, using fallback:', error);
+      return imageTensor;
+    }
   }
 
   private static async analyzeFrequencyDomain(_imageTensor: tf.Tensor): Promise<boolean> {
