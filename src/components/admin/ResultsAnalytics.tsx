@@ -22,6 +22,7 @@ export const ResultsAnalytics: React.FC<ResultsAnalyticsProps> = ({ onNavigate }
   const [stats, setStats] = useState<SystemStats | null>(null);
   const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d' | 'all'>('24h');
   const [isLoading, setIsLoading] = useState(false);
+  const [drillDownElection, setDrillDownElection] = useState<{ election: Election; result: ElectionResult } | null>(null);
 
   useEffect(() => {
     loadData();
@@ -529,9 +530,10 @@ export const ResultsAnalytics: React.FC<ResultsAnalyticsProps> = ({ onNavigate }
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button
-                        onClick={() => onNavigate(`election-details/${election.id}`)}
-                        className="text-green-600 hover:text-green-700"
-                        title="View Details"
+                        onClick={() => setDrillDownElection({ election, result: result! })}
+                        className="text-green-600 hover:text-green-700 mr-2"
+                        title="View All Candidates"
+                        disabled={!result}
                       >
                         <Eye className="h-4 w-4" />
                       </button>
@@ -549,6 +551,99 @@ export const ResultsAnalytics: React.FC<ResultsAnalyticsProps> = ({ onNavigate }
           )}
         </div>
       </div>
+
+      {/* Drill-Down Modal for All Candidates */}
+      {drillDownElection && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-auto">
+            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+              <div>
+                <h3 className="text-xl font-bold text-gray-900">{drillDownElection.election.title}</h3>
+                <p className="text-sm text-gray-600">Complete Candidate Results</p>
+              </div>
+              <button
+                onClick={() => setDrillDownElection(null)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="p-6">
+              <div className="mb-6 grid grid-cols-3 gap-4">
+                <div className="bg-blue-50 rounded-lg p-4">
+                  <p className="text-sm text-blue-600 font-medium">Total Votes</p>
+                  <p className="text-2xl font-bold text-blue-900">{drillDownElection.result.totalVotes.toLocaleString()}</p>
+                </div>
+                <div className="bg-green-50 rounded-lg p-4">
+                  <p className="text-sm text-green-600 font-medium">Total Candidates</p>
+                  <p className="text-2xl font-bold text-green-900">{drillDownElection.result.candidateResults.length}</p>
+                </div>
+                <div className="bg-purple-50 rounded-lg p-4">
+                  <p className="text-sm text-purple-600 font-medium">Election Status</p>
+                  <p className="text-xl font-bold text-purple-900 capitalize">{drillDownElection.election.status}</p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {drillDownElection.result.candidateResults.map((candidate, index) => (
+                  <div 
+                    key={candidate.candidateId}
+                    className={`border-2 rounded-lg p-4 ${
+                      index === 0 ? 'border-yellow-400 bg-yellow-50' :
+                      index === 1 ? 'border-gray-400 bg-gray-50' :
+                      index === 2 ? 'border-orange-400 bg-orange-50' :
+                      'border-gray-200 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white ${
+                          index === 0 ? 'bg-yellow-500' :
+                          index === 1 ? 'bg-gray-500' :
+                          index === 2 ? 'bg-orange-600' :
+                          'bg-gray-400'
+                        }`}>
+                          {index + 1}
+                        </div>
+                        <div>
+                          <h4 className="text-lg font-bold text-gray-900">{candidate.candidateName}</h4>
+                          <p className="text-sm text-gray-600">{candidate.party}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-2xl font-bold text-gray-900">{candidate.voteCount.toLocaleString()}</p>
+                        <p className="text-sm text-gray-600">votes ({candidate.percentage.toFixed(2)}%)</p>
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <div className="w-full bg-gray-200 rounded-full h-3">
+                        <div 
+                          className={`h-3 rounded-full ${
+                            index === 0 ? 'bg-yellow-500' :
+                            index === 1 ? 'bg-gray-500' :
+                            index === 2 ? 'bg-orange-600' :
+                            'bg-gray-400'
+                          }`}
+                          style={{ width: `${candidate.percentage}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {drillDownElection.result.candidateResults.length === 0 && (
+                <div className="text-center py-12 text-gray-500">
+                  <p>No votes have been cast yet</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

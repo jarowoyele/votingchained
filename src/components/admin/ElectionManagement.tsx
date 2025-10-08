@@ -414,6 +414,25 @@ const CandidateManager: React.FC<CandidateManagerProps> = ({ election, candidate
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate: Check for duplicate candidate name
+    const duplicateName = candidates.find(
+      c => c.name.toLowerCase().trim() === candidateForm.name.toLowerCase().trim()
+    );
+    if (duplicateName) {
+      alert(`A candidate with the name "${candidateForm.name}" already exists in this election. Please use a different name.`);
+      return;
+    }
+    
+    // Validate: Check for duplicate political party
+    const duplicateParty = candidates.find(
+      c => c.party.toLowerCase().trim() === candidateForm.party.toLowerCase().trim()
+    );
+    if (duplicateParty) {
+      alert(`The political party "${candidateForm.party}" already has a candidate (${duplicateParty.name}) in this election. Each party can only have one candidate per election.`);
+      return;
+    }
+    
     onAddCandidate({
       ...candidateForm,
       electionId: election.id
