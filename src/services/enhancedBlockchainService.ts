@@ -106,20 +106,27 @@ export class EnhancedBlockchainService {
     const previousBlock = chain[chain.length - 1];
     const consensus = await this.getConsensusState();
 
+    // Mark all transactions as confirmed before adding to block
+    const confirmedTransactions = transactions.map(tx => ({
+      ...tx,
+      status: 'confirmed' as const,
+      blockIndex: previousBlock.index + 1
+    }));
+
     const newBlock: BlockchainBlock = {
       index: previousBlock.index + 1,
       timestamp: new Date(),
       data: {
         networkId: this.NETWORK_ID,
-        transactionCount: transactions.length
+        transactionCount: confirmedTransactions.length
       },
       previousHash: previousBlock.hash,
       hash: '',
       nonce: 0,
       validator: consensus.currentValidator || 'system',
       signature: '',
-      transactions,
-      merkleRoot: await this.calculateMerkleRoot(transactions),
+      transactions: confirmedTransactions,
+      merkleRoot: await this.calculateMerkleRoot(confirmedTransactions),
       gasUsed: 0,
       difficulty: consensus.difficulty
     };

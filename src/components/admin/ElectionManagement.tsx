@@ -121,12 +121,31 @@ export const ElectionManagement: React.FC<ElectionManagementProps> = ({ onNaviga
 
   const handleAddCandidate = async (candidateData: Omit<Candidate, 'id'>) => {
     try {
+      // Validate: Check for duplicate candidate name (safety net - also checked in CandidateManager)
+      const duplicateName = candidates.find(
+        c => c.name.toLowerCase().trim() === candidateData.name.toLowerCase().trim()
+      );
+      if (duplicateName) {
+        alert(`A candidate with the name "${candidateData.name}" already exists in this election. Please use a different name.`);
+        return;
+      }
+      
+      // Validate: Check for duplicate political party (safety net - also checked in CandidateManager)
+      const duplicateParty = candidates.find(
+        c => c.party.toLowerCase().trim() === candidateData.party.toLowerCase().trim()
+      );
+      if (duplicateParty) {
+        alert(`The political party "${candidateData.party}" already has a candidate (${duplicateParty.name}) in this election. Each party can only have one candidate per election.`);
+        return;
+      }
+      
       await ElectionService.createCandidate(candidateData);
       if (selectedElection) {
         loadCandidates(selectedElection.id);
       }
     } catch (error) {
       console.error('Error adding candidate:', error);
+      alert('Error adding candidate. Please try again.');
     }
   };
 
