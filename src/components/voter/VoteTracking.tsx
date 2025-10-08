@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { CheckCircle, Clock, AlertCircle, Download, Search, Eye } from 'lucide-react';
+import { CheckCircle, Clock, AlertCircle, Download, Search, Eye, Receipt } from 'lucide-react';
 import { TransactionManager } from '../../services/transactionManager';
 import { VoteReceiptService } from '../../services/voteReceiptService';
 import { VotingHistoryService } from '../../services/votingHistoryService';
@@ -21,7 +21,28 @@ export function VoteTracking({ voterId }: VoteTrackingProps) {
     if (activeTab === 'history') {
       loadVotingHistory();
     }
+    if (activeTab === 'receipt') {
+      loadMostRecentReceipt();
+    }
   }, [activeTab, voterId]);
+
+  const loadMostRecentReceipt = async () => {
+    setLoading(true);
+    try {
+      const receipts = await VoteReceiptService.getReceiptsByVoter(voterId);
+      if (receipts.length > 0) {
+        // Sort by timestamp and get most recent
+        const sortedReceipts = receipts.sort((a, b) => 
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        );
+        setReceipt(sortedReceipts[0]);
+      }
+    } catch (error) {
+      console.error('Error loading receipt:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const loadVotingHistory = async () => {
     setLoading(true);
@@ -209,57 +230,69 @@ This receipt serves as proof of your vote being recorded on the blockchain.
         </div>
       )}
 
-      {activeTab === 'receipt' && receipt && (
+      {activeTab === 'receipt' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex justify-between items-start mb-6">
-              <h3 className="text-lg font-semibold">Vote Receipt</h3>
-              <button
-                onClick={downloadReceipt}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
-              >
-                <Download className="w-4 h-4" />
-                Download
-              </button>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
             </div>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-600">Receipt ID</label>
-                  <p className="text-gray-900 break-all">{receipt.id}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">Verification Code</label>
-                  <p className="text-2xl font-mono font-bold text-green-600">{receipt.verificationCode}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">Transaction ID</label>
-                  <p className="text-gray-900 break-all">{receipt.transactionId}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">Block Index</label>
-                  <p className="text-gray-900">{receipt.blockIndex || 'Pending'}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">Timestamp</label>
-                  <p className="text-gray-900">{new Date(receipt.timestamp).toLocaleString()}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">Status</label>
-                  <p className={`inline-flex items-center gap-1 ${receipt.isVerified ? 'text-green-600' : 'text-yellow-600'}`}>
-                    {receipt.isVerified ? <CheckCircle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
-                    {receipt.isVerified ? 'Verified' : 'Pending'}
-                  </p>
-                </div>
+          ) : receipt ? (
+            <div className="bg-white rounded-lg shadow p-6">
+              <div className="flex justify-between items-start mb-6">
+                <h3 className="text-lg font-semibold">Vote Receipt</h3>
+                <button
+                  onClick={downloadReceipt}
+                  className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                >
+                  <Download className="w-4 h-4" />
+                  Download
+                </button>
               </div>
 
-              <div className="flex flex-col items-center justify-center bg-gray-50 rounded-lg p-6">
-                <QRCode value={receipt.qrCodeData} size={200} />
-                <p className="text-sm text-gray-600 mt-4 text-center">Scan to verify receipt</p>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Receipt ID</label>
+                    <p className="text-gray-900 break-all">{receipt.id}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Verification Code</label>
+                    <p className="text-2xl font-mono font-bold text-green-600">{receipt.verificationCode}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Transaction ID</label>
+                    <p className="text-gray-900 break-all">{receipt.transactionId}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Block Index</label>
+                    <p className="text-gray-900">{receipt.blockIndex || 'Pending'}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Timestamp</label>
+                    <p className="text-gray-900">{new Date(receipt.timestamp).toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-600">Status</label>
+                    <p className={`inline-flex items-center gap-1 ${receipt.isVerified ? 'text-green-600' : 'text-yellow-600'}`}>
+                      {receipt.isVerified ? <CheckCircle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                      {receipt.isVerified ? 'Verified' : 'Pending'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-center justify-center bg-gray-50 rounded-lg p-6">
+                  <QRCode value={receipt.qrCodeData} size={200} />
+                  <p className="text-sm text-gray-600 mt-4 text-center">Scan to verify receipt</p>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="text-center py-12 bg-white rounded-lg shadow">
+              <Receipt className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+              <p className="text-gray-600">No vote receipts found</p>
+              <p className="text-sm text-gray-500 mt-2">Cast a vote to generate a receipt</p>
+            </div>
+          )}
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { TransactionManager } from './transactionManager';
 import { EnhancedBlockchainService } from './enhancedBlockchainService';
 import { CryptoService } from './cryptoService';
 import { VoterDatabaseService } from './voterDatabaseService';
+import { VoteReceiptService } from './voteReceiptService';
 
 export class ElectionService {
   static async createElection(electionData: Omit<Election, 'id' | 'createdAt' | 'updatedAt'>): Promise<Election> {
@@ -203,9 +204,10 @@ export class ElectionService {
     });
 
     // Create blockchain transaction for vote if online
+    let transaction: any = null;
     if (!vote.isOffline) {
       try {
-        const transaction = await TransactionManager.createTransaction(
+        transaction = await TransactionManager.createTransaction(
           'vote',
           vote.voterId,
           {
@@ -213,13 +215,24 @@ export class ElectionService {
             electionId: vote.electionId,
             candidateId: vote.candidateId,
             signature: voteSignature,
-            receiptCode: vote.receiptCode
+            receiptCode: vote.receiptCode,
+            voterId: vote.voterId
           }
         );
         await TransactionManager.submitTransaction(transaction);
         const block = await EnhancedBlockchainService.processTransactionBatch();
         if (block) {
           vote.blockchainHash = block.hash;
+        }
+
+        // Generate vote receipt after transaction is confirmed
+        if (transaction) {
+          try {
+            await VoteReceiptService.generateReceipt(vote, transaction, vote.voterId);
+            console.log('Vote receipt generated successfully for transaction:', transaction.id);
+          } catch (receiptError) {
+            console.error('Failed to generate vote receipt:', receiptError);
+          }
         }
       } catch (blockchainError) {
         console.error('Failed to record vote on blockchain:', blockchainError);
