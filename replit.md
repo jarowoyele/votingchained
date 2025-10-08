@@ -78,6 +78,26 @@ This is a blockchain-enabled electronic voting platform for Nigeria, featuring b
 3. **Deployment**: Uses `npm run build` and `npm run preview` on autoscale
 
 ## Recent Changes
+- **2025-10-08**: Critical Voting System Fixes & Enhancements
+  - **Voting History Fix**:
+    - Fixed critical bug where voting history was not being recorded
+    - Updated EnhancedBlockchainService.addBlock() to mark transactions as 'confirmed' with blockIndex BEFORE adding them to blocks
+    - Ensures VotingHistoryService can properly retrieve confirmed vote transactions from blockchain blocks
+    - Transaction status and blockIndex now correctly set in both the transaction pool and blockchain blocks
+  
+  - **Candidate Validation - Dual Layer Protection**:
+    - Implemented case-insensitive duplicate name validation to prevent multiple candidates with same name in an election
+    - Added case-insensitive duplicate party validation to ensure each political party can only have one candidate per election
+    - Dual-layer validation: CandidateManager (UI) + handleAddCandidate (parent component) for robust protection
+    - Clear user feedback via alerts when validation fails with specific error messages
+  
+  - **Admin Results Drill-Down**:
+    - Added detailed results modal in ResultsAnalytics accessible via eye icon
+    - Shows complete candidate list with vote counts, percentages, and visual progress bars
+    - Color-coded rankings: gold (1st), silver (2nd), bronze (3rd) for top candidates
+    - Displays total votes cast for each election
+    - Sortable by vote count (highest to lowest by default)
+
 - **2025-10-05**: Biometric Verification System Fixes & Enhancements
   - **TensorFlow.js Backend Fix**:
     - Configured TensorFlow.js to use CPU backend instead of WebGL (resolved WebGL compatibility issues)
